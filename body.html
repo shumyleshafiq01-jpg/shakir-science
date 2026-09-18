@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🫀 Human Body — Shakir's Science Project</title>
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    :root { --bg: #020d1a; --accent: #81ECEC; --text-2: #7aaccc; --border: rgba(100,200,255,0.12); }
+    body { height: 100vh; background: var(--bg); color: #e0f4ff; font-family: 'Segoe UI', system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; overflow: hidden; }
+
+    header {
+      position: fixed; top: 0; left: 0; right: 0; height: 60px;
+      display: flex; align-items: center; justify-content: space-between; padding: 0 20px;
+      background: linear-gradient(to bottom, rgba(2,13,26,0.98) 60%, transparent); z-index: 10;
+    }
+    .back-link { color: var(--accent); font-size: 13px; text-decoration: none; display: flex; align-items: center; gap: 6px; opacity: 0.75; transition: opacity 0.2s; }
+    .back-link:hover { opacity: 1; }
+    .hdr-title { text-align: center; }
+    .hdr-title h1 { font-size: 17px; font-weight: 700; color: var(--accent); }
+    .hdr-title .sub { font-size: 11px; color: var(--text-2); }
+
+    .coming-wrap { text-align: center; padding: 0 24px; }
+    .big-emoji { font-size: 88px; margin-bottom: 24px; display: block; filter: drop-shadow(0 0 40px rgba(225,112,85,0.4)); }
+    h2 { font-size: 36px; font-weight: 800; background: linear-gradient(135deg, #fff 0%, #E17055 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; margin-bottom: 10px; }
+    .sub-msg { font-size: 15px; color: var(--text-2); margin-bottom: 32px; line-height: 1.6; max-width: 400px; }
+    .back-btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 26px; background: rgba(100,200,255,0.08); border: 1px solid var(--border); border-radius: 10px; color: var(--accent); font-size: 13px; font-weight: 600; text-decoration: none; transition: background 0.2s; }
+    .back-btn:hover { background: rgba(100,200,255,0.15); }
+
+    .ring { position: fixed; border-radius: 50%; border: 1px solid rgba(225,112,85,0.08); animation: pulse 6s ease-in-out infinite; }
+    .ring:nth-child(1) { width: 400px; height: 400px; animation-delay: 0s; }
+    .ring:nth-child(2) { width: 600px; height: 600px; animation-delay: 2s; }
+    .ring:nth-child(3) { width: 800px; height: 800px; animation-delay: 4s; }
+    @keyframes pulse { 0%,100% { opacity: 0.4; transform: scale(1); } 50% { opacity: 0.12; transform: scale(1.04); } }
+  </style>
+</head>
+<body>
+  <div class="ring"></div><div class="ring"></div><div class="ring"></div>
+
+  <header>
+    <a href="index.html" class="back-link">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+      All Projects
+    </a>
+    <div class="hdr-title">
+      <h1>🫀 Human Body</h1>
+      <div class="sub">Project 02</div>
+    </div>
+    <div style="width:80px"></div>
+  </header>
+
+  <div class="coming-wrap">
+    <span class="big-emoji">🫀</span>
+    <h2>Coming Soon</h2>
+    <p class="sub-msg">The interactive 3D Human Body / Organ model is currently under construction. Check back soon!</p>
+    <a href="index.html" class="back-btn">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+      Back to All Projects
+    </a>
+  </div>
+</body>
+</html>

@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>💾 SATA Hard Disk — Shakir's Science Project</title>
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #020d1a;
+      --panel-bg: rgba(5, 18, 35, 0.93);
+      --border: rgba(100, 200, 255, 0.13);
+      --text: #e0f4ff;
+      --text-2: #7aaccc;
+      --accent: #74B9FF;
+      --header-h: 60px;
+    }
+
+    html, body {
+      height: 100%; width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+    }
+
+    #canvas-container { position: fixed; inset: 0; z-index: 1; }
+
+    header {
+      position: fixed; top: 0; left: 0; right: 0;
+      height: var(--header-h);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 20px;
+      background: linear-gradient(to bottom, rgba(2,13,26,0.98) 60%, transparent);
+      z-index: 100; pointer-events: none;
+    }
+    header * { pointer-events: auto; }
+
+    .back-link {
+      color: var(--accent); font-size: 13px; text-decoration: none;
+      display: flex; align-items: center; gap: 6px;
+      opacity: 0.75; transition: opacity 0.2s;
+    }
+    .back-link:hover { opacity: 1; }
+
+    .header-center h1 { font-size: 17px; font-weight: 700; color: var(--accent); text-align: center; }
+    .header-center .sub { font-size: 11px; color: var(--text-2); text-align: center; margin-top: 1px; }
+    .header-right { text-align: right; font-size: 11px; color: var(--text-2); }
+    .header-right strong { color: var(--accent); display: block; font-size: 12px; }
+
+    #sidebar {
+      position: fixed; left: 0; top: var(--header-h); bottom: 0;
+      width: 190px;
+      background: var(--panel-bg);
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border-right: 1px solid var(--border);
+      z-index: 50; display: flex; flex-direction: column; overflow: hidden;
+      transition: transform 0.32s cubic-bezier(0.4,0,0.2,1);
+    }
+    .sidebar-heading {
+      font-size: 9px; letter-spacing: 2px; color: var(--text-2);
+      text-transform: uppercase; padding: 14px 14px 10px;
+      border-bottom: 1px solid var(--border); flex-shrink: 0;
+    }
+    .org-list { overflow-y: auto; padding: 8px; flex: 1; }
+    .org-list::-webkit-scrollbar { width: 4px; }
+    .org-list::-webkit-scrollbar-thumb { background: rgba(100,200,255,0.18); border-radius: 4px; }
+    .org-item {
+      display: flex; align-items: center; gap: 9px;
+      padding: 8px 10px; border-radius: 8px; cursor: pointer;
+      transition: background 0.15s; font-size: 12px; font-weight: 500;
+      margin-bottom: 2px; color: var(--text-2);
+    }
+    .org-item:hover { background: rgba(100,200,255,0.08); color: var(--text); }
+    .org-item.active { background: rgba(116,185,255,0.13); color: var(--accent); }
+    .org-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+    #sb-toggle {
+      position: fixed; left: 0; top: 50%; transform: translateY(-50%);
+      width: 22px; height: 52px;
+      background: var(--panel-bg); border: 1px solid var(--border);
+      border-left: none; border-radius: 0 8px 8px 0;
+      display: none; align-items: center; justify-content: center;
+      cursor: pointer; z-index: 60; font-size: 11px; color: var(--text-2);
+      transition: left 0.32s cubic-bezier(0.4,0,0.2,1);
+      writing-mode: vertical-rl;
+    }
+
+    #info-panel {
+      position: fixed; right: 0; top: var(--header-h); bottom: 0;
+      width: 320px;
+      background: rgba(3, 12, 26, 0.97);
+      backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+      border-left: 1px solid var(--border);
+      z-index: 50;
+      transform: translateX(100%);
+      transition: transform 0.38s cubic-bezier(0.4,0,0.2,1);
+      overflow-y: auto; padding: 24px 20px;
+    }
+    #info-panel::-webkit-scrollbar { width: 4px; }
+    #info-panel::-webkit-scrollbar-thumb { background: rgba(100,200,255,0.18); border-radius: 4px; }
+    #info-panel.open { transform: translateX(0); }
+
+    .panel-close {
+      position: absolute; top: 14px; right: 14px;
+      background: rgba(255,255,255,0.06); border: 1px solid var(--border);
+      border-radius: 50%; width: 30px; height: 30px;
+      color: var(--text-2); cursor: pointer; font-size: 14px;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.2s;
+    }
+    .panel-close:hover { background: rgba(255,255,255,0.13); color: var(--text); }
+
+    .panel-icon { width: 46px; height: 46px; border-radius: 50%; margin-bottom: 14px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+    .panel-name { font-size: 20px; font-weight: 700; color: var(--text); margin-bottom: 3px; }
+    .panel-tag { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--text-2); margin-bottom: 18px; }
+    .panel-text { font-size: 13.5px; line-height: 1.75; color: rgba(224,244,255,0.85); }
+
+    .org-label {
+      background: rgba(5,18,35,0.86);
+      border: 1px solid rgba(116,185,255,0.32);
+      border-radius: 20px; padding: 4px 12px;
+      font-size: 10px; font-weight: 700; color: #c8eeff;
+      cursor: pointer; pointer-events: auto; white-space: nowrap;
+      transition: background 0.18s, border-color 0.18s, box-shadow 0.18s, color 0.18s;
+      text-transform: uppercase; letter-spacing: 0.7px;
+      font-family: 'Segoe UI', system-ui, sans-serif; user-select: none;
+    }
+    .org-label:hover { background: rgba(116,185,255,0.18); border-color: rgba(116,185,255,0.75); color: var(--accent); }
+    .org-label.active {
+      background: rgba(116,185,255,0.22); border-color: var(--accent);
+      box-shadow: 0 0 14px rgba(116,185,255,0.38); color: var(--accent);
+    }
+
+    #hint {
+      position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+      font-size: 11px; color: rgba(200,230,255,0.32);
+      pointer-events: none; z-index: 50; text-align: center; white-space: nowrap;
+    }
+
+    @media (max-width: 768px) {
+      #sidebar { transform: translateX(-190px); }
+      #sidebar.mob-open { transform: translateX(0); }
+      #sb-toggle { display: flex; }
+      #sb-toggle.open { left: 190px; }
+      #info-panel { width: 100%; }
+      .header-right { display: none; }
+      #hint { font-size: 10px; white-space: normal; max-width: 260px; text-align: center; }
+    }
+    @media (min-width: 769px) { #sb-toggle { display: none !important; } }
+  </style>
+</head>
+<body>
+
+  <div id="canvas-container"></div>
+
+  <header>
+    <a href="index.html" class="back-link">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <path d="M19 12H5M12 5l-7 7 7 7"/>
+      </svg>
+      All Projects
+    </a>
+    <div class="header-center">
+      <h1>💾 SATA Hard Disk</h1>
+      <div class="sub">Interactive 3D Model</div>
+    </div>
+    <div class="header-right">
+      <strong>Class 6 Science</strong>
+      Shakir Hussain Dehraj
+    </div>
+  </header>
+
+  <div id="sidebar">
+    <div class="sidebar-heading">Components</div>
+    <div class="org-list" id="org-list"></div>
+  </div>
+
+  <div id="sb-toggle" onclick="toggleSidebar()">≡</div>
+
+  <div id="info-panel">
+    <button class="panel-close" onclick="closePanel()">✕</button>
+    <div id="panel-content"></div>
+  </div>
+
+  <div id="hint">🖱 Drag to rotate &nbsp;·&nbsp; Scroll to zoom &nbsp;·&nbsp; Click labels for info &nbsp;·&nbsp; 👆 Touch supported</div>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+    // ══════════════════════════════════════════
+    //  COMPONENT DATA (minimal descriptions)
+    // ══════════════════════════════════════════
+    const PARTS = [
+      { id: 'case', name: 'Case / Cover', emoji: '🗄️', color: '#DFE6E9',
+        desc: 'The sealed metal casing that protects the delicate internal parts from dust and shock.' },
+      { id: 'platter', name: 'Platters', emoji: '💿', color: '#B2BEC3',
+        desc: 'Spinning magnetic discs where all data is stored as tiny magnetised spots.' },
+      { id: 'spindle', name: 'Spindle Motor', emoji: '🌀', color: '#74B9FF',
+        desc: 'Spins the platters at high speed — typically 5,400 to 7,200 rotations per minute.' },
+      { id: 'arm', name: 'Actuator Arm', emoji: '🦾', color: '#FDCB6E',
+        desc: 'Swings the read/write head precisely across the platter to reach the right data track.' },
+      { id: 'head', name: 'Read/Write Head', emoji: '📍', color: '#E17055',
+        desc: 'Tiny sensor that reads and writes magnetic data, hovering nanometres above the platter.' },
+      { id: 'pcb', name: 'Circuit Board (PCB)', emoji: '🔌', color: '#00B894',
+        desc: 'Controls the motor and heads, and manages data flowing to and from the computer.' },
+      { id: 'sata-data', name: 'SATA Data Port', emoji: '🔗', color: '#A29BFE',
+        desc: 'Carries data between the hard disk and the computer\'s motherboard.' },
+      { id: 'sata-power', name: 'SATA Power Port', emoji: '⚡', color: '#FF7675',
+        desc: 'Supplies electrical power from the computer\'s power supply to run the disk.' },
+    ];
+
+    // ══════════════════════════════════════════
+    //  SCENE SETUP
+    // ══════════════════════════════════════════
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x020d1a);
+    scene.fog = new THREE.FogExp2(0x020d1a, 0.012);
+
+    const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 500);
+    camera.position.set(14, 12, 22);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+    const labelRenderer = new CSS2DRenderer();
+    labelRenderer.setSize(innerWidth, innerHeight);
+    Object.assign(labelRenderer.domElement.style, { position: 'absolute', top: '0', left: '0', pointerEvents: 'none' });
+    document.getElementById('canvas-container').appendChild(labelRenderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 0.6;
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.minDistance = 12;
+    controls.maxDistance = 60;
+    controls.target.set(0, 1, 0);
+    controls.enablePan = false;
+
+    scene.add(new THREE.AmbientLight(0x1a3355, 4));
+    const pl1 = new THREE.PointLight(0x4488ff, 8, 130); pl1.position.set(20, 24, 20); scene.add(pl1);
+    const pl2 = new THREE.PointLight(0x44ffcc, 4, 100); pl2.position.set(-20, -10, -18); scene.add(pl2);
+    const pl3 = new THREE.PointLight(0xffd080, 3, 90); pl3.position.set(0, -10, 22); scene.add(pl3);
+
+    const starVerts = [];
+    for (let i = 0; i < 1200; i++) starVerts.push((Math.random()-0.5)*450, (Math.random()-0.5)*450, (Math.random()-0.5)*450);
+    const starGeo = new THREE.BufferGeometry();
+    starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starVerts, 3));
+    scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0x99ccee, size: 0.28, transparent: true, opacity: 0.4 })));
+
+    // ══════════════════════════════════════════
+    //  REGISTRY
+    // ══════════════════════════════════════════
+    const clickableMeshes = [];
+    let activeId = null;
+    let autoRotateTimer = null;
+
+    function regMesh(mesh, id) { mesh.userData.partId = id; clickableMeshes.push(mesh); }
+
+    function addLabel(id, x, y, z) {
+      const part = PARTS.find(p => p.id === id);
+      const div = document.createElement('div');
+      div.className = 'org-label';
+      div.textContent = part.name;
+      div.dataset.id = id;
+      div.addEventListener('click', e => { e.stopPropagation(); showInfo(id); });
+      const obj = new CSS2DObject(div);
+      obj.position.set(x, y, z);
+      scene.add(obj);
+    }
+
+    function addLine(x1,y1,z1, x2,y2,z2) {
+      const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x1,y1,z1), new THREE.Vector3(x2,y2,z2)]);
+      const mat = new THREE.LineDashedMaterial({ color: 0x4477aa, dashSize: 0.5, gapSize: 0.4, transparent: true, opacity: 0.4 });
+      const line = new THREE.Line(geo, mat);
+      line.computeLineDistances();
+      scene.add(line);
+    }
+
+    function makeMat(color, opacity = 1, emissiveFactor = 0.12) {
+      return new THREE.MeshPhongMaterial({
+        color, shininess: 70, transparent: opacity < 1, opacity,
+        emissive: new THREE.Color(color).multiplyScalar(emissiveFactor),
+      });
+    }
+
+    // ══════════════════════════════════════════
+    //  BUILD SATA HARD DISK
+    // ══════════════════════════════════════════
+    const HDD_W = 14, HDD_D = 10, HDD_H = 2.2;
+
+    /* CASE — outer box, semi-transparent so internals are visible */
+    const caseMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(HDD_W, HDD_H, HDD_D),
+      new THREE.MeshPhongMaterial({ color: 0xDFE6E9, transparent: true, opacity: 0.12, side: THREE.DoubleSide })
+    );
+    caseMesh.position.set(0, 1.5, 0);
+    regMesh(caseMesh, 'case');
+    scene.add(caseMesh);
+    scene.add(new THREE.LineSegments(
+      new THREE.EdgesGeometry(new THREE.BoxGeometry(HDD_W, HDD_H, HDD_D)),
+      new THREE.LineBasicMaterial({ color: 0xDFE6E9, transparent: true, opacity: 0.55 })
+    )).position.set(0, 1.5, 0);
+    addLabel('case', 0, 3.2, HDD_D/2 + 0.5);
+    addLine(0, 2.6, HDD_D/2, 0, 3, HDD_D/2 + 0.4);
+
+    /* PLATTERS — 3 stacked discs */
+    const platterGroup = new THREE.Group();
+    platterGroup.position.set(-1, 2.1, 0.5);
+    for (let i = 0; i < 3; i++) {
+      const platter = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 3.6, 0.12, 48), makeMat(0xB2BEC3, 0.92, 0.1));
+      platter.position.y = i * 0.35;
+      regMesh(platter, 'platter');
+      platterGroup.add(platter);
+      // reflective ring detail
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(1.0, 3.5, 48),
+        new THREE.MeshPhongMaterial({ color: 0x8fa3ad, transparent: true, opacity: 0.35, side: THREE.DoubleSide })
+      );
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = i * 0.35 + 0.061;
+      platterGroup.add(ring);
+    }
+    scene.add(platterGroup);
+    addLabel('platter', -1, 4.2, 4);
+    addLine(-1, 3.2, 3, -1, 3.9, 3.8);
+
+    /* SPINDLE MOTOR — cylinder through the platter centre */
+    const spindle = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 2.4, 24), makeMat(0x74B9FF, 1, 0.25));
+    spindle.position.set(-1, 2.3, 0.5);
+    regMesh(spindle, 'spindle');
+    scene.add(spindle);
+    addLabel('spindle', -1, 0.2, 0.5);
+    addLine(-1, 1.1, 0.5, -1, 0.5, 0.5);
+
+    /* ACTUATOR ARM — pivoted arm reaching over platters */
+    const armGroup = new THREE.Group();
+    armGroup.position.set(3.4, 2.75, 0.5);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.22, 0.55), makeMat(0xFDCB6E, 1, 0.2));
+    arm.position.set(-2.1, 0, 0);
+    armGroup.add(arm);
+    const pivot = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.5, 20), makeMat(0xFDCB6E, 1, 0.25));
+    armGroup.add(pivot);
+    armGroup.rotation.y = -0.35;
+    regMesh(arm, 'arm');
+    regMesh(pivot, 'arm');
+    scene.add(armGroup);
+    addLabel('arm', 5.2, 3.6, -1.5);
+    addLine(3.8, 3, -1, 5, 3.4, -1.5);
+
+    /* READ/WRITE HEAD — tiny tip at end of arm */
+    const head = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.5, 12), makeMat(0xE17055, 1, 0.3));
+    head.rotation.z = Math.PI / 2;
+    head.position.set(-0.6, 2.2, 2.6);
+    regMesh(head, 'head');
+    scene.add(head);
+    addLabel('head', -0.6, 0.4, 4.2);
+    addLine(-0.6, 1.6, 3, -0.6, 0.9, 4);
+
+    /* PCB — circuit board on underside */
+    const pcb = new THREE.Mesh(new THREE.BoxGeometry(HDD_W - 1, 0.15, HDD_D - 1), makeMat(0x00B894, 1, 0.15));
+    pcb.position.set(0, 0.3, 0);
+    regMesh(pcb, 'pcb');
+    scene.add(pcb);
+    // circuit trace details
+    for (let i = 0; i < 10; i++) {
+      const trace = new THREE.Mesh(
+        new THREE.BoxGeometry(Math.random()*3 + 1, 0.02, 0.08),
+        new THREE.MeshPhongMaterial({ color: 0xFFD700, emissive: 0x554400 })
+      );
+      trace.position.set((Math.random()-0.5)*(HDD_W-2), 0.39, (Math.random()-0.5)*(HDD_D-2));
+      trace.rotation.y = Math.random() * Math.PI;
+      scene.add(trace);
+    }
+    addLabel('pcb', 4.5, -0.3, -4);
+    addLine(3, 0.3, -3, 4, -0.1, -3.8);
+
+    /* SATA DATA CONNECTOR — L-shaped notch connector */
+    const dataConn = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.7, 2.3), makeMat(0xA29BFE, 1, 0.2));
+    dataConn.position.set(-HDD_W/2 - 0.1, 0.55, -3);
+    regMesh(dataConn, 'sata-data');
+    scene.add(dataConn);
+    addLabel('sata-data', -HDD_W/2 - 1.6, 1.6, -4.2);
+    addLine(-HDD_W/2 - 0.1, 0.9, -3, -HDD_W/2 - 1.4, 1.3, -4);
+
+    /* SATA POWER CONNECTOR */
+    const powerConn = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.7, 3), makeMat(0xFF7675, 1, 0.2));
+    powerConn.position.set(-HDD_W/2 - 0.1, 0.55, 1);
+    regMesh(powerConn, 'sata-power');
+    scene.add(powerConn);
+    addLabel('sata-power', -HDD_W/2 - 1.6, 1.6, 2.2);
+    addLine(-HDD_W/2 - 0.1, 0.9, 1, -HDD_W/2 - 1.4, 1.3, 1.8);
+
+    /* GROUND SHADOW PLANE */
+    const shadowPlane = new THREE.Mesh(
+      new THREE.CircleGeometry(20, 32),
+      new THREE.MeshBasicMaterial({ color: 0x020d1a, transparent: true, opacity: 0.3 })
+    );
+    shadowPlane.rotation.x = -Math.PI/2;
+    shadowPlane.position.y = -0.35;
+    scene.add(shadowPlane);
+
+    // ══════════════════════════════════════════
+    //  ANIMATE PLATTER SPIN + ARM SEEK
+    // ══════════════════════════════════════════
+    let armSeekT = 0;
+
+    // ══════════════════════════════════════════
+    //  SIDEBAR LIST
+    // ══════════════════════════════════════════
+    const orgListEl = document.getElementById('org-list');
+    PARTS.forEach(part => {
+      const item = document.createElement('div');
+      item.className = 'org-item';
+      item.dataset.id = part.id;
+      item.innerHTML = `<div class="org-dot" style="background:${part.color}"></div>${part.name}`;
+      item.addEventListener('click', () => showInfo(part.id));
+      orgListEl.appendChild(item);
+    });
+
+    // ══════════════════════════════════════════
+    //  SHOW INFO (minimal — no fact/YouTube clutter)
+    // ══════════════════════════════════════════
+    window.showInfo = function(id) {
+      const part = PARTS.find(p => p.id === id);
+      if (!part) return;
+
+      if (activeId) {
+        document.querySelector(`.org-label[data-id="${activeId}"]`)?.classList.remove('active');
+        document.querySelector(`.org-item[data-id="${activeId}"]`)?.classList.remove('active');
+      }
+      activeId = id;
+      document.querySelector(`.org-label[data-id="${id}"]`)?.classList.add('active');
+      document.querySelector(`.org-item[data-id="${id}"]`)?.classList.add('active');
+
+      controls.autoRotate = false;
+      clearTimeout(autoRotateTimer);
+      autoRotateTimer = setTimeout(() => { controls.autoRotate = true; }, 5000);
+
+      document.getElementById('panel-content').innerHTML = `
+        <div class="panel-icon" style="background:${part.color}1a;border:2px solid ${part.color}44">${part.emoji}</div>
+        <div class="panel-name">${part.name}</div>
+        <div class="panel-tag">SATA Hard Disk Component</div>
+        <p class="panel-text">${part.desc}</p>
+      `;
+      document.getElementById('info-panel').classList.add('open');
+    };
+
+    window.closePanel = function() {
+      document.getElementById('info-panel').classList.remove('open');
+      if (activeId) {
+        document.querySelector(`.org-label[data-id="${activeId}"]`)?.classList.remove('active');
+        document.querySelector(`.org-item[data-id="${activeId}"]`)?.classList.remove('active');
+        activeId = null;
+      }
+    };
+
+    // ══════════════════════════════════════════
+    //  RAYCASTING
+    // ══════════════════════════════════════════
+    const raycaster = new THREE.Raycaster();
+    const mouse = new THREE.Vector2();
+    renderer.domElement.addEventListener('click', e => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(mouse, camera);
+      const hits = raycaster.intersectObjects(clickableMeshes, false);
+      if (hits.length > 0) {
+        const id = hits[0].object.userData.partId;
+        if (id) showInfo(id);
+      }
+    });
+
+    // ══════════════════════════════════════════
+    //  MOBILE SIDEBAR
+    // ══════════════════════════════════════════
+    window.toggleSidebar = function() {
+      const sb = document.getElementById('sidebar');
+      const btn = document.getElementById('sb-toggle');
+      const open = sb.classList.toggle('mob-open');
+      btn.classList.toggle('open', open);
+      btn.textContent = open ? '✕' : '≡';
+    };
+
+    // ══════════════════════════════════════════
+    //  RESIZE
+    // ══════════════════════════════════════════
+    window.addEventListener('resize', () => {
+      camera.aspect = innerWidth / innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(innerWidth, innerHeight);
+      labelRenderer.setSize(innerWidth, innerHeight);
+    });
+
+    // ══════════════════════════════════════════
+    //  ANIMATION LOOP
+    // ══════════════════════════════════════════
+    let clock = new THREE.Clock();
+    (function animate() {
+      requestAnimationFrame(animate);
+      const dt = clock.getDelta();
+      platterGroup.rotation.y += dt * 2.2;
+      armSeekT += dt * 0.6;
+      armGroup.rotation.y = -0.35 + Math.sin(armSeekT) * 0.28;
+      controls.update();
+      renderer.render(scene, camera);
+      labelRenderer.render(scene, camera);
+    })();
+  </script>
+</body>
+</html>

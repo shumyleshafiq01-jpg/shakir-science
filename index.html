@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shakir's Science Projects</title>
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #020d1a;
+      --card-bg: rgba(8, 22, 42, 0.88);
+      --border: rgba(100, 200, 255, 0.12);
+      --text: #e0f4ff;
+      --text-2: #7aaccc;
+      --accent: #81ECEC;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* ── STARFIELD ─────────────────────────── */
+    #stars {
+      position: fixed; inset: 0; z-index: 0;
+      pointer-events: none;
+    }
+    #stars canvas { width: 100%; height: 100%; }
+
+    /* ── PAGE WRAPPER ──────────────────────── */
+    .page { position: relative; z-index: 1; min-height: 100vh; display: flex; flex-direction: column; }
+
+    /* ── HEADER ────────────────────────────── */
+    header {
+      text-align: center;
+      padding: 64px 24px 40px;
+    }
+
+    .student-name {
+      font-size: clamp(32px, 6vw, 52px);
+      font-weight: 800;
+      line-height: 1.1;
+      background: linear-gradient(135deg, #ffffff 0%, #81ECEC 50%, #74B9FF 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 12px;
+    }
+
+    .header-sub {
+      font-size: 20px; color: var(--text-2);
+      display: flex; align-items: center; justify-content: center;
+      gap: 12px; flex-wrap: wrap;
+    }
+    .header-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--text-2); opacity: 0.4; }
+
+    .intro-text {
+      max-width: 620px; margin: 24px auto 0;
+      font-size: 18px; line-height: 1.75; color: rgba(200,230,255,0.7);
+    }
+
+    .school-name {
+      font-size: 15px; letter-spacing: 3px; text-transform: uppercase;
+      color: var(--accent); opacity: 0.85; font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    /* ── SECTION ───────────────────────────── */
+    .section {
+      padding: 20px 24px 80px;
+      max-width: 1100px; margin: 0 auto; width: 100%;
+      flex: 1;
+    }
+
+    .section-label {
+      text-align: center;
+      font-size: 10px; letter-spacing: 3px; text-transform: uppercase;
+      color: var(--text-2); opacity: 0.6; margin-bottom: 40px;
+    }
+
+    /* ── PROJECT GRID ──────────────────────── */
+    .project-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 24px;
+    }
+
+    /* ── PROJECT CARD ──────────────────────── */
+    .project-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      overflow: hidden;
+      transition: transform 0.28s ease, box-shadow 0.28s ease, border-color 0.28s ease;
+      position: relative;
+    }
+    .project-card:not(.locked):hover {
+      transform: translateY(-6px);
+      box-shadow: 0 24px 60px rgba(0,0,0,0.5);
+    }
+    .project-card.locked { opacity: 0.55; cursor: not-allowed; }
+
+    .card-banner {
+      height: 160px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 72px;
+      position: relative;
+      overflow: hidden;
+    }
+    .card-banner::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(to bottom, transparent 40%, rgba(8,22,42,0.8));
+    }
+    .card-banner .glow {
+      position: absolute; inset: 0;
+      opacity: 0.3; filter: blur(40px);
+    }
+    .card-emoji { position: relative; z-index: 1; filter: drop-shadow(0 0 20px rgba(255,255,255,0.2)); }
+
+    .card-body { padding: 22px 24px 26px; }
+
+    .card-num {
+      font-size: 9px; letter-spacing: 2px; text-transform: uppercase;
+      color: var(--text-2); margin-bottom: 8px;
+    }
+
+    .card-title {
+      font-size: 22px; font-weight: 700;
+      margin-bottom: 8px; line-height: 1.2;
+    }
+
+    .card-desc {
+      font-size: 13px; color: var(--text-2);
+      line-height: 1.65; margin-bottom: 20px;
+    }
+
+    .card-features {
+      display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 22px;
+    }
+    .feat-tag {
+      font-size: 10px; font-weight: 600; letter-spacing: 0.5px;
+      background: rgba(100,200,255,0.07);
+      border: 1px solid rgba(100,200,255,0.15);
+      border-radius: 20px; padding: 4px 10px;
+      color: var(--text-2);
+    }
+
+    .explore-btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 11px 22px; border-radius: 10px;
+      font-size: 13px; font-weight: 700; text-decoration: none;
+      transition: all 0.22s;
+      letter-spacing: 0.3px;
+    }
+    .explore-btn:hover { opacity: 0.88; transform: translateX(3px); }
+    .explore-btn svg { width: 15px; height: 15px; }
+
+    .locked-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 10px 20px; border-radius: 10px;
+      font-size: 12px; font-weight: 600;
+      background: rgba(100,120,140,0.12);
+      border: 1px solid rgba(100,120,140,0.2);
+      color: #556;
+    }
+
+    /* Card specific themes */
+    .card-cell   .card-banner { background: linear-gradient(135deg, #0a2e1a 0%, #0d3d28 100%); }
+    .card-cell   .glow { background: radial-gradient(circle, #00B894 0%, transparent 70%); }
+    .card-cell   .card-title { color: #81f5c8; }
+    .card-cell   .explore-btn { background: linear-gradient(135deg, #00B894, #00cba3); color: #001a12; }
+
+    .card-body-  .card-banner { background: linear-gradient(135deg, #1a0a0a 0%, #2e1010 100%); }
+    .card-body-  .glow { background: radial-gradient(circle, #E17055 0%, transparent 70%); }
+    .card-body-  .card-title { color: #f5a090; }
+
+    .card-store  .card-banner { background: linear-gradient(135deg, #0a0f2e 0%, #101535 100%); }
+    .card-store  .glow { background: radial-gradient(circle, #74B9FF 0%, transparent 70%); }
+    .card-store  .card-title { color: #90c8f8; }
+
+    .card-cell:not(.locked):hover { border-color: rgba(0,184,148,0.35); box-shadow: 0 24px 60px rgba(0,184,148,0.15); }
+
+    /* ── FOOTER ────────────────────────────── */
+    footer {
+      position: relative; z-index: 1;
+      text-align: center; padding: 28px 24px;
+      border-top: 1px solid var(--border);
+      font-size: 12px; color: var(--text-2);
+    }
+    footer a { color: var(--accent); text-decoration: none; }
+    footer a:hover { opacity: 0.8; }
+    .footer-logos { display: flex; align-items: center; justify-content: center; gap: 16px; margin-bottom: 10px; flex-wrap: wrap; }
+
+    /* ── RESPONSIVE ─────────────────────────── */
+    @media (max-width: 640px) {
+      header { padding: 48px 20px 32px; }
+      .project-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Starfield canvas -->
+  <div id="stars"><canvas id="star-canvas"></canvas></div>
+
+  <div class="page">
+    <header>
+      <div class="school-name">The Educators</div>
+
+      <h1 class="student-name">The Shakir Hussain Dehraj</h1>
+
+      <div class="header-sub">
+        <span>Class 6</span>
+        <span class="header-dot"></span>
+        <span>Science Fair</span>
+        <span class="header-dot"></span>
+        <span>Interactive 3D Projects</span>
+        <span class="header-dot"></span>
+        <span style="color:#81ECEC">2026</span>
+      </div>
+
+      <p class="intro-text">
+        Three extraordinary science projects brought to life as interactive 3D models —
+        explore, rotate, zoom, and discover how every part works by clicking on it.
+      </p>
+    </header>
+
+    <div class="section">
+      <p class="section-label">Choose a Project to Explore</p>
+
+      <div class="project-grid">
+
+        <!-- PROJECT 1: Plant Cell -->
+        <div class="project-card card-cell">
+          <div class="card-banner">
+            <div class="glow"></div>
+            <span class="card-emoji">🌿</span>
+          </div>
+          <div class="card-body">
+            <div class="card-num">Project 01</div>
+            <h2 class="card-title">Plant Cell</h2>
+            <p class="card-desc">
+              A fully interactive 3D plant cell model with 10 labelled organelles.
+              Rotate, zoom, and click any part to learn its name, function, and watch a video.
+            </p>
+            <div class="card-features">
+              <span class="feat-tag">🔄 Auto-rotating</span>
+              <span class="feat-tag">🖱 Drag & zoom</span>
+              <span class="feat-tag">🏷 10 organelles</span>
+              <span class="feat-tag">▶ YouTube links</span>
+            </div>
+            <a href="cell.html" class="explore-btn">
+              Explore Now
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <path d="M5 12h14M12 5l7 7-7 7"/>
+              </svg>
+            </a>
+          </div>
+        </div>
+
+        <!-- PROJECT 2: Digestive System -->
+        <div class="project-card card-body-">
+          <div class="card-banner">
+            <div class="glow"></div>
+            <span class="card-emoji">🫁</span>
+          </div>
+          <div class="card-body">
+            <div class="card-num">Project 02</div>
+            <h2 class="card-title">Digestive System</h2>
+            <p class="card-desc">
+              A cinematic scroll-driven 3D journey through digestion — from the mouth
+              to the large intestine, following food as it's broken down and absorbed.
+            </p>
+            <div class="card-features">
+              <span class="feat-tag">🎬 Scroll journey</span>
+              <span class="feat-tag">🏷 5 stages</span>
+              <span class="feat-tag">💡 Fun facts</span>
+            </div>
+            <a href="digestive.html" class="explore-btn" style="background:linear-gradient(135deg, #E17055, #ff8a8a); color:#1a0505">
+              Explore Now
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <path d="M5 12h14M12 5l7 7-7 7"/>
+              </svg>
+            </a>
+          </div>
+        </div>
+
+        <!-- PROJECT 3: Storage Device -->
+        <div class="project-card card-store">
+          <div class="card-banner">
+            <div class="glow"></div>
+            <span class="card-emoji">💾</span>
+          </div>
+          <div class="card-body">
+            <div class="card-num">Project 03</div>
+            <h2 class="card-title">SATA Hard Disk</h2>
+            <p class="card-desc">
+              A rotatable, interactive 3D model of a SATA hard disk drive —
+              click any component to see a short description of what it does.
+            </p>
+            <div class="card-features">
+              <span class="feat-tag">🔄 Auto-rotating</span>
+              <span class="feat-tag">🖱 Drag & zoom</span>
+              <span class="feat-tag">🏷 8 components</span>
+            </div>
+            <a href="storage.html" class="explore-btn" style="background:linear-gradient(135deg, #74B9FF, #90c8f8); color:#001a2e">
+              Explore Now
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <path d="M5 12h14M12 5l7 7-7 7"/>
+              </svg>
+            </a>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <footer>
+      <div class="footer-logos">
+        <span style="color:var(--text-2)">Built by</span>
+        <strong style="color:var(--accent)">NeuroGrid Labs (SMC Pvt) Ltd</strong>
+        <span style="color:var(--border)">·</span>
+        <a href="https://www.tiktok.com/@jani.shkir" target="_blank" rel="noopener">TikTok @jani.shkir</a>
+      </div>
+      <div style="color: rgba(120,160,180,0.5)">
+        Science Exhibition 2026 &nbsp;·&nbsp; All 3D models built with Three.js
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    // Lightweight starfield
+    const canvas = document.getElementById('star-canvas');
+    const ctx    = canvas.getContext('2d');
+    let stars = [];
+
+    function resize() {
+      canvas.width  = innerWidth;
+      canvas.height = innerHeight;
+    }
+
+    function initStars() {
+      stars = Array.from({ length: 160 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 1.2 + 0.2,
+        a: Math.random() * 0.6 + 0.1,
+        speed: Math.random() * 0.008 + 0.003,
+        offset: Math.random() * Math.PI * 2,
+      }));
+    }
+
+    function drawStars(t) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      stars.forEach(s => {
+        const a = s.a * (0.7 + 0.3 * Math.sin(t * s.speed + s.offset));
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(180,220,255,${a})`;
+        ctx.fill();
+      });
+      requestAnimationFrame(drawStars);
+    }
+
+    resize();
+    initStars();
+    window.addEventListener('resize', () => { resize(); initStars(); });
+    requestAnimationFrame(drawStars);
+  </script>
+</body>
+</html>

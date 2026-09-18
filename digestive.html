@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🫁 Digestive System Journey — Shakir's Science Project</title>
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #10060a;
+      --panel-bg: rgba(20, 6, 10, 0.92);
+      --border: rgba(255, 140, 140, 0.14);
+      --text: #ffe9e9;
+      --text-2: #cc9494;
+      --accent: #ff8a8a;
+      --header-h: 60px;
+    }
+
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    #canvas-container {
+      position: fixed; inset: 0; z-index: 1;
+    }
+
+    /* Scroll driver — tall invisible track */
+    #scroll-track { position: relative; width: 100%; height: 600vh; z-index: 2; }
+
+    header {
+      position: fixed; top: 0; left: 0; right: 0;
+      height: var(--header-h);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 20px;
+      background: linear-gradient(to bottom, rgba(16,6,10,0.98) 60%, transparent);
+      z-index: 100; pointer-events: none;
+    }
+    header * { pointer-events: auto; }
+    .back-link {
+      color: var(--accent); font-size: 13px; text-decoration: none;
+      display: flex; align-items: center; gap: 6px; opacity: 0.75; transition: opacity 0.2s;
+    }
+    .back-link:hover { opacity: 1; }
+    .header-center h1 { font-size: 17px; font-weight: 700; color: var(--accent); text-align: center; }
+    .header-center .sub { font-size: 11px; color: var(--text-2); text-align: center; margin-top: 1px; }
+    .header-right { text-align: right; font-size: 11px; color: var(--text-2); }
+    .header-right strong { color: var(--accent); display: block; font-size: 12px; }
+
+    /* Narrative panel */
+    #story-panel {
+      position: fixed; left: 20px; bottom: 90px;
+      width: 340px; max-width: calc(100vw - 40px);
+      background: var(--panel-bg);
+      backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 22px;
+      z-index: 60;
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+    #story-panel .stage-num {
+      font-size: 9px; letter-spacing: 2.5px; text-transform: uppercase;
+      color: var(--text-2); margin-bottom: 8px;
+    }
+    #story-panel h2 {
+      font-size: 22px; font-weight: 800; margin-bottom: 10px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    #story-panel p {
+      font-size: 13px; line-height: 1.7; color: rgba(255,233,233,0.82);
+      margin-bottom: 10px;
+    }
+    #story-panel .stage-fact {
+      font-size: 12px; line-height: 1.6; color: var(--text-2);
+      background: rgba(255,138,138,0.06);
+      border: 1px solid rgba(255,138,138,0.15);
+      border-radius: 10px; padding: 10px 12px; margin-top: 8px;
+    }
+
+    /* Progress rail */
+    #rail {
+      position: fixed; right: 22px; top: 50%; transform: translateY(-50%);
+      z-index: 60; display: flex; flex-direction: column; gap: 22px;
+    }
+    .rail-dot {
+      width: 12px; height: 12px; border-radius: 50%;
+      background: rgba(255,255,255,0.15);
+      border: 2px solid rgba(255,140,140,0.3);
+      cursor: pointer; position: relative; transition: all 0.25s;
+    }
+    .rail-dot:hover { border-color: var(--accent); }
+    .rail-dot.active { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 12px rgba(255,138,138,0.6); transform: scale(1.3); }
+    .rail-dot .rail-label {
+      position: absolute; right: 22px; top: 50%; transform: translateY(-50%);
+      font-size: 10px; white-space: nowrap; color: var(--text-2);
+      opacity: 0; transition: opacity 0.2s; pointer-events: none;
+    }
+    .rail-dot:hover .rail-label, .rail-dot.active .rail-label { opacity: 1; }
+
+    /* Progress bar bottom */
+    #progress-bar-track {
+      position: fixed; bottom: 0; left: 0; right: 0; height: 3px;
+      background: rgba(255,255,255,0.06); z-index: 60;
+    }
+    #progress-bar-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, #ff8a8a, #ffcb8a);
+      transition: width 0.05s linear;
+    }
+
+    /* Scroll hint */
+    #scroll-hint {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      font-size: 12px; color: rgba(255,220,220,0.45);
+      z-index: 60; text-align: center; transition: opacity 0.5s;
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+    }
+    #scroll-hint .arrow { animation: bob 1.6s ease-in-out infinite; font-size: 16px; }
+    @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(6px); } }
+
+    /* End card */
+    #end-card {
+      position: fixed; inset: 0; z-index: 80;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(16,6,10,0.88); backdrop-filter: blur(10px);
+      opacity: 0; pointer-events: none; transition: opacity 0.6s;
+      flex-direction: column; text-align: center; padding: 24px;
+    }
+    #end-card.show { opacity: 1; pointer-events: auto; }
+    #end-card .big-emoji { font-size: 64px; margin-bottom: 18px; }
+    #end-card h2 { font-size: 30px; font-weight: 800; color: var(--accent); margin-bottom: 12px; }
+    #end-card p { font-size: 14px; color: var(--text-2); max-width: 460px; line-height: 1.7; margin-bottom: 24px; }
+    #end-card a {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 12px 26px; background: rgba(255,138,138,0.1);
+      border: 1px solid var(--border); border-radius: 10px;
+      color: var(--accent); font-size: 13px; font-weight: 700; text-decoration: none;
+      transition: background 0.2s;
+    }
+    #end-card a:hover { background: rgba(255,138,138,0.2); }
+
+    @media (max-width: 640px) {
+      #story-panel { left: 12px; right: 12px; width: auto; bottom: 70px; padding: 16px 18px; }
+      #rail { display: none; }
+      .header-right { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="canvas-container"></div>
+  <div id="scroll-track"></div>
+
+  <header>
+    <a href="index.html" class="back-link">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+      All Projects
+    </a>
+    <div class="header-center">
+      <h1>🫁 Digestive System</h1>
+      <div class="sub">A Cinematic Journey</div>
+    </div>
+    <div class="header-right">
+      <strong>Class 6 Science</strong>
+      Shakir Hussain Dehraj
+    </div>
+  </header>
+
+  <div id="story-panel">
+    <div class="stage-num" id="stage-num">Stage 1 / 5</div>
+    <h2 id="stage-title">🦷 Mouth</h2>
+    <p id="stage-desc">Loading…</p>
+    <div class="stage-fact" id="stage-fact"></div>
+  </div>
+
+  <div id="rail"></div>
+
+  <div id="progress-bar-track"><div id="progress-bar-fill"></div></div>
+
+  <div id="scroll-hint">
+    <span>Scroll to begin the journey</span>
+    <span class="arrow">⌄</span>
+  </div>
+
+  <div id="end-card">
+    <div class="big-emoji">✅</div>
+    <h2>Journey Complete!</h2>
+    <p>Food has been broken down, nutrients absorbed into the blood, and water reclaimed by the body — all the energy your body needs has now been extracted. Scroll back up anytime to relive the journey.</p>
+    <a href="index.html">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+      Back to All Projects
+    </a>
+  </div>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+
+    // ══════════════════════════════════════════
+    //  STAGE DATA
+    // ══════════════════════════════════════════
+    const STAGES = [
+      {
+        title: '🦷 Mouth — Chewing Begins',
+        desc: 'Teeth tear and grind food into small pieces while saliva starts breaking down starches with an enzyme called amylase.',
+        fact: '🧪 Fact: Humans produce about 1–1.5 litres of saliva every single day!',
+        camPos: new THREE.Vector3(0, 2, 14),
+        lookAt:  new THREE.Vector3(0, 0, 0),
+      },
+      {
+        title: '🔽 Esophagus — Swallowing',
+        desc: 'A muscular tube squeezes food downward using wave-like muscle contractions called peristalsis — it works even upside down!',
+        fact: '🧪 Fact: Peristalsis is so strong that food would still reach your stomach even in zero gravity.',
+        camPos: new THREE.Vector3(6, -14, 10),
+        lookAt:  new THREE.Vector3(0, -14, 0),
+      },
+      {
+        title: '🫃 Stomach — Churning & Acid',
+        desc: 'The stomach churns food into a soupy mixture called chyme, using strong acid (HCl) and the enzyme pepsin to break down proteins.',
+        fact: '🧪 Fact: Stomach acid is strong enough to dissolve metal — a thick mucus layer protects the stomach wall from it!',
+        camPos: new THREE.Vector3(9, -28, 10),
+        lookAt:  new THREE.Vector3(2, -30, 0),
+      },
+      {
+        title: '🌀 Small Intestine — Absorption',
+        desc: 'A coiled tube about 6 metres long. Tiny finger-like villi absorb digested nutrients straight into the bloodstream.',
+        fact: '🧪 Fact: If you flattened out all the villi in your small intestine, they would cover an entire tennis court!',
+        camPos: new THREE.Vector3(10, -46, 12),
+        lookAt:  new THREE.Vector3(0, -46, 0),
+      },
+      {
+        title: '🟤 Large Intestine — Final Stage',
+        desc: 'The large intestine reabsorbs water and leftover salts from what remains, completing the nutrient-and-water journey through the body.',
+        fact: '🧪 Fact: Around 1.5 litres of water are reabsorbed here every day, keeping your whole body hydrated.',
+        camPos: new THREE.Vector3(-8, -62, 12),
+        lookAt:  new THREE.Vector3(0, -60, 0),
+      },
+    ];
+
+    // ══════════════════════════════════════════
+    //  SCENE
+    // ══════════════════════════════════════════
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x10060a);
+    scene.fog = new THREE.FogExp2(0x10060a, 0.018);
+
+    const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 500);
+    camera.position.copy(STAGES[0].camPos);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+    scene.add(new THREE.AmbientLight(0x552222, 3.5));
+    const pl1 = new THREE.PointLight(0xff8888, 6, 140); pl1.position.set(10, 0, 20); scene.add(pl1);
+    const pl2 = new THREE.PointLight(0xffaa66, 5, 140); pl2.position.set(-10, -40, 15); scene.add(pl2);
+    const pl3 = new THREE.PointLight(0xff6699, 4, 120); pl3.position.set(0, -65, 15); scene.add(pl3);
+    // Lights that follow camera for consistent illumination
+    const camLight = new THREE.PointLight(0xffffff, 3, 60);
+    scene.add(camLight);
+
+    function makeMat(color, opacity = 1, emissiveFactor = 0.15) {
+      return new THREE.MeshPhongMaterial({
+        color, shininess: 40, transparent: opacity < 1, opacity,
+        emissive: new THREE.Color(color).multiplyScalar(emissiveFactor), side: THREE.DoubleSide,
+      });
+    }
+
+    // ══════════════════════════════════════════
+    //  STAGE 1 — MOUTH
+    // ══════════════════════════════════════════
+    const mouthGroup = new THREE.Group();
+    mouthGroup.position.set(0, 0, 0);
+    // jaw base
+    const jawMat = makeMat(0xffb3ba, 1, 0.1);
+    const upperJaw = new THREE.Mesh(new THREE.CapsuleGeometry(4, 3, 8, 24), jawMat);
+    upperJaw.rotation.z = Math.PI / 2;
+    upperJaw.position.y = 2.2;
+    mouthGroup.add(upperJaw);
+    const lowerJaw = upperJaw.clone();
+    lowerJaw.position.y = -2.2;
+    mouthGroup.add(lowerJaw);
+    // teeth
+    const teethMat = makeMat(0xffffff, 1, 0.05);
+    for (let i = -3; i <= 3; i++) {
+      const tUp = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.9, 0.6), teethMat);
+      tUp.position.set(i * 0.95, 0.7, 3.2 - Math.abs(i)*0.15);
+      mouthGroup.add(tUp);
+      const tDown = tUp.clone();
+      tDown.position.y = -0.7;
+      mouthGroup.add(tDown);
+    }
+    // tongue
+    const tongue = new THREE.Mesh(new THREE.SphereGeometry(2, 20, 20), makeMat(0xff6b81, 1, 0.15));
+    tongue.scale.set(1.3, 0.5, 1.6);
+    tongue.position.set(0, -1.2, 1);
+    mouthGroup.add(tongue);
+    // food bolus (chewing pulse)
+    const food = new THREE.Mesh(new THREE.IcosahedronGeometry(1.1, 0), makeMat(0xC49A6C, 1, 0.1));
+    food.position.set(0, 0, 3);
+    mouthGroup.add(food);
+    scene.add(mouthGroup);
+
+    // ══════════════════════════════════════════
+    //  STAGE 2 — ESOPHAGUS
+    // ══════════════════════════════════════════
+    const esoGroup = new THREE.Group();
+    const esoCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, -3, 0),
+      new THREE.Vector3(1, -8, -1),
+      new THREE.Vector3(-1, -14, 0),
+      new THREE.Vector3(1, -20, 1),
+      new THREE.Vector3(0, -24, 0),
+    ]);
+    const esoTube = new THREE.Mesh(new THREE.TubeGeometry(esoCurve, 64, 1.4, 16, false), makeMat(0xff9d9d, 0.9, 0.12));
+    esoGroup.add(esoTube);
+    scene.add(esoGroup);
+    // peristalsis wave ring
+    const waveRing = new THREE.Mesh(new THREE.TorusGeometry(1.7, 0.25, 12, 24), makeMat(0xffdd88, 1, 0.4));
+    scene.add(waveRing);
+
+    // ══════════════════════════════════════════
+    //  STAGE 3 — STOMACH
+    // ══════════════════════════════════════════
+    const stomachGroup = new THREE.Group();
+    stomachGroup.position.set(2, -30, 0);
+    const stomachCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 8, 0),
+      new THREE.Vector3(-2, 5, 0),
+      new THREE.Vector3(-3.5, 0, 0),
+      new THREE.Vector3(-2, -4, 0),
+      new THREE.Vector3(1, -5.5, 0),
+      new THREE.Vector3(3, -3, 0),
+      new THREE.Vector3(2.5, 1, 0),
+    ]);
+    const stomachMesh = new THREE.Mesh(new THREE.TubeGeometry(stomachCurve, 40, 2.6, 20, false), makeMat(0xff7675, 0.95, 0.15));
+    stomachGroup.add(stomachMesh);
+    scene.add(stomachGroup);
+    // chyme particles churning inside
+    const chymeParticles = [];
+    const chymeGeo = new THREE.SphereGeometry(0.35, 8, 8);
+    const chymeMat = makeMat(0xC49A6C, 1, 0.2);
+    for (let i = 0; i < 20; i++) {
+      const p = new THREE.Mesh(chymeGeo, chymeMat);
+      p.userData.t = Math.random();
+      p.userData.speed = 0.1 + Math.random() * 0.15;
+      stomachGroup.add(p);
+      chymeParticles.push(p);
+    }
+
+    // ══════════════════════════════════════════
+    //  STAGE 4 — SMALL INTESTINE (coil)
+    // ══════════════════════════════════════════
+    const smallIntGroup = new THREE.Group();
+    smallIntGroup.position.set(0, -46, 0);
+    const coilPts = [];
+    const turns = 5, pointsPerTurn = 20;
+    for (let i = 0; i <= turns * pointsPerTurn; i++) {
+      const t = i / pointsPerTurn;
+      const angle = t * Math.PI * 2;
+      const radius = 4.5 - (i / (turns * pointsPerTurn)) * 2.5;
+      const y = 6 - (i / (turns * pointsPerTurn)) * 12;
+      coilPts.push(new THREE.Vector3(Math.cos(angle) * radius, y, Math.sin(angle) * radius));
+    }
+    const coilCurve = new THREE.CatmullRomCurve3(coilPts);
+    const coilMesh = new THREE.Mesh(new THREE.TubeGeometry(coilCurve, 200, 1, 10, false), makeMat(0xffaaa5, 0.95, 0.12));
+    smallIntGroup.add(coilMesh);
+    scene.add(smallIntGroup);
+    // absorption particles traveling from tube outward (nutrients -> bloodstream)
+    const absorbParticles = [];
+    const absorbGeo = new THREE.SphereGeometry(0.18, 6, 6);
+    const absorbMat = makeMat(0x74B9FF, 1, 0.5);
+    for (let i = 0; i < 16; i++) {
+      const p = new THREE.Mesh(absorbGeo, absorbMat);
+      p.userData.t = Math.random();
+      p.userData.speed = 0.15 + Math.random() * 0.2;
+      smallIntGroup.add(p);
+      absorbParticles.push(p);
+    }
+
+    // ══════════════════════════════════════════
+    //  STAGE 5 — LARGE INTESTINE (frame)
+    // ══════════════════════════════════════════
+    const largeIntGroup = new THREE.Group();
+    largeIntGroup.position.set(0, -60, 0);
+    const largeCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(6, 6, 0),
+      new THREE.Vector3(6, 2, 0),
+      new THREE.Vector3(5.5, -2, 2),
+      new THREE.Vector3(2, -4, 3),
+      new THREE.Vector3(-2, -4, 3),
+      new THREE.Vector3(-5.5, -2, 2),
+      new THREE.Vector3(-6, 2, 0),
+      new THREE.Vector3(-6, -3, 0),
+    ]);
+    const largeMesh = new THREE.Mesh(new THREE.TubeGeometry(largeCurve, 100, 1.7, 14, false), makeMat(0xd68a4c, 0.95, 0.12));
+    largeIntGroup.add(largeMesh);
+    scene.add(largeIntGroup);
+    // water droplets shrinking (absorption)
+    const waterDrops = [];
+    const dropGeo = new THREE.SphereGeometry(0.22, 8, 8);
+    const dropMat = makeMat(0x74B9FF, 0.85, 0.4);
+    for (let i = 0; i < 14; i++) {
+      const p = new THREE.Mesh(dropGeo, dropMat.clone());
+      p.userData.t = Math.random();
+      p.userData.speed = 0.08 + Math.random() * 0.12;
+      largeIntGroup.add(p);
+      waterDrops.push(p);
+    }
+
+    // ══════════════════════════════════════════
+    //  CONNECTOR GLOW LINE (visual thread through journey)
+    // ══════════════════════════════════════════
+    const threadPts = [
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(0, -24, 0),
+      new THREE.Vector3(2, -30, 0),
+      new THREE.Vector3(0, -46, 0),
+      new THREE.Vector3(0, -60, 0),
+      new THREE.Vector3(0, -66, 0),
+    ];
+    const threadCurve = new THREE.CatmullRomCurve3(threadPts);
+    const threadGeo = new THREE.TubeGeometry(threadCurve, 100, 0.05, 6, false);
+    scene.add(new THREE.Mesh(threadGeo, new THREE.MeshBasicMaterial({ color: 0xffcb8a, transparent: true, opacity: 0.25 })));
+
+    // background stars
+    const starVerts = [];
+    for (let i = 0; i < 900; i++) starVerts.push((Math.random()-0.5)*300, -35 + (Math.random()-0.5)*250, (Math.random()-0.5)*300);
+    const starGeo = new THREE.BufferGeometry();
+    starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starVerts, 3));
+    scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffaaaa, size: 0.22, transparent: true, opacity: 0.25 })));
+
+    // ══════════════════════════════════════════
+    //  UI — RAIL DOTS
+    // ══════════════════════════════════════════
+    const railEl = document.getElementById('rail');
+    STAGES.forEach((s, i) => {
+      const dot = document.createElement('div');
+      dot.className = 'rail-dot';
+      dot.dataset.index = i;
+      dot.innerHTML = `<span class="rail-label">${s.title.replace(/^\S+\s/, '')}</span>`;
+      dot.addEventListener('click', () => {
+        const trackH = document.getElementById('scroll-track').offsetHeight - innerHeight;
+        window.scrollTo({ top: (i / (STAGES.length - 1)) * trackH, behavior: 'smooth' });
+      });
+      railEl.appendChild(dot);
+    });
+
+    // ══════════════════════════════════════════
+    //  SCROLL-DRIVEN CAMERA
+    // ══════════════════════════════════════════
+    const storyPanel = document.getElementById('story-panel');
+    const stageNumEl = document.getElementById('stage-num');
+    const stageTitleEl = document.getElementById('stage-title');
+    const stageDescEl = document.getElementById('stage-desc');
+    const stageFactEl = document.getElementById('stage-fact');
+    const progressFill = document.getElementById('progress-bar-fill');
+    const scrollHint = document.getElementById('scroll-hint');
+    const endCard = document.getElementById('end-card');
+
+    let lastStageIdx = -1;
+    let hasScrolled = false;
+
+    function updateFromScroll() {
+      const trackH = document.getElementById('scroll-track').offsetHeight - innerHeight;
+      const progress = Math.min(Math.max(window.scrollY / trackH, 0), 1);
+      progressFill.style.width = (progress * 100) + '%';
+
+      if (progress > 0.01 && !hasScrolled) {
+        hasScrolled = true;
+        scrollHint.style.opacity = '0';
+      }
+
+      const scaled = progress * (STAGES.length - 1);
+      const idx = Math.min(Math.floor(scaled), STAGES.length - 2 >= 0 ? STAGES.length - 2 : 0);
+      const localT = STAGES.length > 1 ? scaled - idx : 0;
+
+      const curr = STAGES[idx];
+      const next = STAGES[Math.min(idx + 1, STAGES.length - 1)];
+
+      camera.position.lerpVectors(curr.camPos, next.camPos, localT);
+      const lookTarget = new THREE.Vector3().lerpVectors(curr.lookAt, next.lookAt, localT);
+      camera.lookAt(lookTarget);
+      camLight.position.copy(camera.position);
+
+      // Determine "closest" stage for the text panel (snap to nearest)
+      const stageIdx = Math.round(scaled);
+      if (stageIdx !== lastStageIdx) {
+        lastStageIdx = stageIdx;
+        const s = STAGES[stageIdx];
+        stageNumEl.textContent = `Stage ${stageIdx + 1} / ${STAGES.length}`;
+        stageTitleEl.textContent = s.title;
+        stageDescEl.textContent = s.desc;
+        stageFactEl.textContent = s.fact;
+        document.querySelectorAll('.rail-dot').forEach(d => d.classList.toggle('active', +d.dataset.index === stageIdx));
+      }
+
+      // end card near bottom
+      if (progress > 0.97) endCard.classList.add('show');
+      else endCard.classList.remove('show');
+    }
+
+    window.addEventListener('scroll', updateFromScroll, { passive: true });
+    updateFromScroll();
+
+    // ══════════════════════════════════════════
+    //  RESIZE
+    // ══════════════════════════════════════════
+    window.addEventListener('resize', () => {
+      camera.aspect = innerWidth / innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(innerWidth, innerHeight);
+    });
+
+    // ══════════════════════════════════════════
+    //  ANIMATION LOOP
+    // ══════════════════════════════════════════
+    const clock = new THREE.Clock();
+    (function animate() {
+      requestAnimationFrame(animate);
+      const dt = clock.getDelta();
+      const t = clock.elapsedTime;
+
+      // mouth chewing pulse
+      food.scale.setScalar(1 + Math.sin(t * 3) * 0.08);
+      mouthGroup.rotation.y = Math.sin(t * 0.3) * 0.05;
+
+      // esophagus peristalsis wave traveling down
+      const wt = (t * 0.3) % 1;
+      const wpt = esoCurve.getPointAt(wt);
+      waveRing.position.copy(wpt);
+      const wtan = esoCurve.getTangentAt(wt);
+      waveRing.lookAt(wpt.clone().add(wtan));
+
+      // stomach churn
+      chymeParticles.forEach(p => {
+        p.userData.t = (p.userData.t + dt * p.userData.speed) % 1;
+        const pt = stomachCurve.getPointAt(p.userData.t);
+        p.position.copy(pt);
+      });
+      stomachGroup.rotation.y += dt * 0.15;
+
+      // small intestine absorption particles
+      absorbParticles.forEach(p => {
+        p.userData.t = (p.userData.t + dt * p.userData.speed) % 1;
+        const pt = coilCurve.getPointAt(p.userData.t);
+        const outward = pt.clone().normalize().multiplyScalar(1.5 + Math.sin(p.userData.t * 20) * 0.5);
+        p.position.copy(pt).add(new THREE.Vector3(outward.x, 0, outward.z).multiplyScalar((p.userData.t % 0.3) * 3));
+        p.material.opacity = 1 - (p.userData.t % 0.3) * 2;
+      });
+
+      // large intestine water absorption
+      waterDrops.forEach(p => {
+        p.userData.t = (p.userData.t + dt * p.userData.speed) % 1;
+        const pt = largeCurve.getPointAt(p.userData.t);
+        p.position.copy(pt);
+        p.scale.setScalar(1 - (p.userData.t % 0.5));
+      });
+
+      renderer.render(scene, camera);
+    })();
+  </script>
+</body>
+</html>
